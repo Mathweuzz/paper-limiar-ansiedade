@@ -2,4 +2,9 @@
 *.log
 *.out
 *.toc
+*.fdb_latexmk
+*.fls
+*.synctex.gz
 __pycache__/
+.venv/
+.DS_Store

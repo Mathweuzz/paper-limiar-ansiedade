@@ -1,6 +1,11 @@
 # figura e tabela do estudo de simulacao
 import json, numpy as np
 import matplotlib
+from pathlib import Path
+RAIZ = Path(__file__).resolve().parent.parent
+RES = RAIZ / "results"
+FIG = RAIZ / "paper" / "fig"
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 plt.rcParams.update({"font.family": "serif", "font.size": 9, "axes.spines.top": False,
@@ -9,7 +14,7 @@ plt.rcParams.update({"font.family": "serif", "font.size": 9, "axes.spines.top": 
                      "grid.color": "#e6e6e6", "grid.linewidth": 0.6, "axes.axisbelow": True,
                      "savefig.bbox": "tight", "legend.frameon": False})
 
-r = json.load(open("resultados_simulacao.json"))
+r = json.load(open(RES / "resultados_simulacao.json"))
 met = ["youden_total", "youden_valid", "mist_binom", "mist_bb", "percentil", "media_dp", "ponto_medio"]
 nome = {"youden_total": "Youden (padrão-ouro completo)", "youden_valid": "Youden (validação 20%)",
         "mist_binom": "Mistura binomial", "mist_bb": "Mistura beta-binomial",
@@ -34,7 +39,7 @@ for a in axs[1]: a.set_xlabel("Tamanho da amostra $N$")
 for a in axs[:, 0]: a.set_ylabel("Regret médio em $J$")
 h, l = axs[0, 1].get_legend_handles_labels()
 fig.legend(h, l, loc="lower center", ncol=3, fontsize=7.5, bbox_to_anchor=(0.5, -0.11))
-fig.tight_layout(); fig.savefig("fig/fig4_simulacao.pdf"); plt.close(fig)
+fig.tight_layout(); fig.savefig(FIG / "fig4_simulacao.pdf"); plt.close(fig)
 
 # tabela latex: N=500, por cenario
 L = []
@@ -53,7 +58,7 @@ for dgp in ["probit", "bb"]:
                 g = "PO" if dgp == "probit" else "BB"
                 L.append(f"{g} & {x} & {d:.1f} & {pi:.2f} & {c['cstar']} & {100*c['Jstar']:.1f} & " .replace(".", "{,}") + " & ".join(cel) + r" \\")
             L.append(r"\addlinespace[2pt]")
-open("tab_simulacao.tex", "w").write("\n".join(L[:-1]))
+open(RES / "tab_simulacao.tex", "w").write("\n".join(L[:-1]))
 
 # resumo agregado para o texto
 agg = {}
@@ -68,5 +73,5 @@ for m in met:
             if v:
                 agg[f"{m}_{dgp}_{x}"] = dict(regret=float(np.mean([q["regret"] for q in v])), vies=float(np.mean([q["vies"] for q in v])))
 agg["falhas"] = {f"{c['dgp']}_{c['x']}_{c['pi']}_{c['delta']}_{c['N']}": c["falhas_valid"] for c in r if c["falhas_valid"] > 0}
-json.dump(agg, open("resumo_simulacao.json", "w"), indent=1)
+json.dump(agg, open(RES / "resumo_simulacao.json", "w"), indent=1)
 for k, v in agg.items(): print(k, v)

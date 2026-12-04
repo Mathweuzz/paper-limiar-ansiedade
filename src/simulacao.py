@@ -5,6 +5,11 @@ from multiprocessing import Pool
 import itertools, json, sys
 
 # ---------- modelos geradores ----------
+from pathlib import Path
+RAIZ = Path(__file__).resolve().parent.parent
+RES = RAIZ / "results"
+FIG = RAIZ / "paper" / "fig"
+
 def cortes(x, delta):
     # pontos de corte fixos na escala latente (nao dependem de delta),
     # assim o corte otimo muda com a separacao e nao cai sempre no meio
@@ -159,5 +164,5 @@ if __name__ == "__main__":
         cen.append((dgp, x, pi, delta, N, R, s))
     with Pool(11) as p:
         out = p.map(rodar_cenario, cen)
-    json.dump(out, open("resultados_simulacao.json", "w"), indent=1)
+    json.dump(out, open(RES / "resultados_simulacao.json", "w"), indent=1)
     print("ok", len(out))

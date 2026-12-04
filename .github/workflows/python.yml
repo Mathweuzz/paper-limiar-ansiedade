@@ -1,0 +1,24 @@
+name: Testar scripts
+
+on:
+  push:
+    paths: ["src/**", "requirements.txt", ".github/workflows/python.yml"]
+  pull_request:
+    paths: ["src/**"]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Cenário reduzido da simulação
+        run: |
+          cd src
+          python -c "import simulacao as s; r = s.rodar_cenario(('probit', 10, 0.25, 2.5, 300, 5, 1)); assert r['cstar'] == 4; print(r['metodos']['youden_total'])"
+      - name: Figura 4 e Tabela 1 a partir dos resultados salvos
+        run: python src/figuras_simulacao.py

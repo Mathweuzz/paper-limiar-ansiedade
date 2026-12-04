@@ -1,6 +1,11 @@
 # exemplo ilustrativo (dados simulados): N=800, escala 0..10, pi=0,20, subamostra de validacao m=160
 import numpy as np, json
 import matplotlib
+from pathlib import Path
+RAIZ = Path(__file__).resolve().parent.parent
+RES = RAIZ / "results"
+FIG = RAIZ / "paper" / "fig"
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from scipy import stats
@@ -75,7 +80,7 @@ for b in range(2000):
 cb = np.array(cb)
 res["boot_c"] = {int(c): float((cb == c).mean()) for c in np.unique(cb)}
 res["boot_J_ic"] = np.percentile(Jb, [2.5, 97.5]).tolist()
-json.dump(res, open("resultados_exemplo.json", "w"), indent=1)
+json.dump(res, open(RES / "resultados_exemplo.json", "w"), indent=1)
 
 # ---- figura 1: distribuicao observada e as duas misturas ajustadas ----
 fig, axs = plt.subplots(1, 2, figsize=(6.4, 2.7), sharey=True)
@@ -89,7 +94,7 @@ for ax, fit, tit in [(axs[0], fb, "Mistura binomial"), (axs[1], fbb, "Mistura be
     ax.set_xticks(k); ax.set_xlabel("Escore declarado $X$"); ax.set_title(tit, fontsize=9)
     ax.legend(loc="upper right", fontsize=7)
 axs[0].set_ylabel("Proporção")
-fig.tight_layout(); fig.savefig("fig/fig1_mistura.pdf"); plt.close(fig)
+fig.tight_layout(); fig.savefig(FIG / "fig1_mistura.pdf"); plt.close(fig)
 
 # ---- figura 2: ROC empirica da validacao vs verdadeira ----
 fig, axs = plt.subplots(1, 2, figsize=(5.8, 2.7))
@@ -110,7 +115,7 @@ ax.plot(cs, Jv, "-o", color="#999999", lw=1.2, ms=3, label="$J(c)$ populacional"
 ax.plot(cs, Jh, "-o", color=AZ, lw=1.6, ms=3.5, label=r"$\hat J(c)$ validação")
 ax.set_xticks(cs); ax.set_xlabel("Corte $c$"); ax.set_ylabel("Índice de Youden")
 ax.legend(loc="upper right", fontsize=7)
-fig.tight_layout(); fig.savefig("fig/fig2_roc.pdf"); plt.close(fig)
+fig.tight_layout(); fig.savefig(FIG / "fig2_roc.pdf"); plt.close(fig)
 
 # ---- figura 3: corte de Bayes em funcao de prevalencia e custo ----
 fig, ax = plt.subplots(figsize=(5.2, 2.6))
@@ -127,5 +132,5 @@ ax.axhline(res["cstar"], color="#191919", ls="--", lw=0.8)
 ax.text(0.47, res["cstar"] + 0.25, "corte de Youden", fontsize=7.5)
 ax.set_xlabel(r"Prevalência $\pi$"); ax.set_ylabel(r"Corte ótimo $c^*_\tau$")
 ax.set_yticks(range(0, x + 2)); ax.legend(loc="upper right", fontsize=7.5)
-fig.savefig("fig/fig3_bayes.pdf"); plt.close(fig)
+fig.savefig(FIG / "fig3_bayes.pdf"); plt.close(fig)
 print(json.dumps({k_: v for k_, v in res.items() if k_ not in ("Jverd",)}, indent=0)[:3000])

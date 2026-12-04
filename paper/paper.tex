@@ -40,7 +40,7 @@
 
 \title{\textbf{Onde cortar? Teoria de decisão, identificabilidade e estimação do limiar de classificação em escalas de autorrelato de ansiedade}}
 \author{Mateus Gomes de Araujo}
-\date{Dezembro de 2026}
+\date{Dezembro de 2026\\[2pt]\small DOI: \href{https://doi.org/10.5281/zenodo.24845633}{10.5281/zenodo.24845633}}
 
 \begin{document}
 \maketitle
@@ -435,7 +435,10 @@ Q=\sum_kn_k\Bigl\{r_k\bigl[\ln\pi+k\ln\theta_1+(x-k)\ln(1-\theta_1)\bigr]\\
 
 \section{Reprodutibilidade}\label{ap:codigo}
 
-Todos os resultados numéricos foram obtidos com os scripts \texttt{simulacao.py} (estudo de Monte Carlo) e \texttt{exemplo.py} (exemplo ilustrativo e figuras), escritos em Python com NumPy, SciPy e Matplotlib, distribuídos junto com este texto. As sementes aleatórias estão fixadas nos scripts; os resultados brutos estão em \texttt{resultados\_simulacao.json} e \texttt{resultados\_exemplo.json}. Nenhum dado real de pessoas foi utilizado: todos os dados deste artigo são simulados.
+Todos os resultados numéricos foram obtidos com os scripts \texttt{src/simulacao.py} (estudo de Monte Carlo) e \texttt{src/exemplo.py} (exemplo ilustrativo e figuras), escritos em Python com NumPy, SciPy e Matplotlib, distribuídos junto com este texto. As sementes aleatórias estão fixadas nos scripts; os resultados brutos estão em \texttt{results/}; o repositório público é \url{https://github.com/Mathweuzz/paper-limiar-ansiedade} (DOI \href{https://doi.org/10.5281/zenodo.24845633}{10.5281/zenodo.24845633}). Nenhum dado real de pessoas foi utilizado: todos os dados deste artigo são simulados.
+
+\section*{Declaração de uso de inteligência artificial}
+A redação, as demonstrações e o código deste trabalho foram produzidos com o auxílio de um assistente de inteligência artificial (Claude, da Anthropic). O autor revisou o conteúdo e assume integral responsabilidade por ele.
 
 \bibliographystyle{plainnat}
 \begin{thebibliography}{99}
