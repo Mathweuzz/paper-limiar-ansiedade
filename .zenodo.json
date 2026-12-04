@@ -1,0 +1,10 @@
+{
+  "title": "Onde cortar? Teoria de decisão, identificabilidade e estimação do limiar de classificação em escalas de autorrelato de ansiedade",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "language": "por",
+  "creators": [{"name": "Araujo, Mateus Gomes de"}],
+  "description": "Estudo teórico e de simulação sobre onde colocar o ponto de corte quando se pergunta a N pessoas, numa escala de 0 a x, o quanto elas se consideram ansiosas. Formaliza o problema como decisão bayesiana sobre uma classe latente, prova que sem critério externo a distribuição das respostas é compatível com qualquer limiar, deriva cotas de amostra finita para a estimação com subamostra de validação e compara sete procedimentos num estudo de Monte Carlo. Todos os dados são simulados.",
+  "keywords": ["ponto de corte", "índice de Youden", "curva ROC", "teoria da decisão", "modelos de mistura", "identificabilidade", "ansiedade", "autorrelato"],
+  "license": "cc-by-4.0"
+}
