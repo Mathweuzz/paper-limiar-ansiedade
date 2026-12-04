@@ -1,0 +1,504 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{mathpazo}
+\linespread{1.05}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,multirow,array}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{microtype}
+\usepackage[authoryear,round]{natbib}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black]{hyperref}
+\usepackage{enumitem}
+
+\newtheorem{teorema}{Teorema}
+\newtheorem{proposicao}[teorema]{Proposição}
+\newtheorem{lema}[teorema]{Lema}
+\newtheorem{corolario}[teorema]{Corolário}
+\theoremstyle{definition}
+\newtheorem{definicao}{Definição}
+\newtheorem{hipotese}{Hipótese}
+\theoremstyle{remark}
+\newtheorem{observacao}{Observação}
+
+
+\newcommand{\Se}{\mathrm{Se}}
+\newcommand{\Sp}{\mathrm{Sp}}
+\newcommand{\LR}{\Lambda}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\K}{\mathcal{K}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\hyphenation{an-sie-da-de pa-ra-mé-tri-co pa-ra-mé-tri-ca ve-ros-si-mi-lhan-ça}
+
+\title{\textbf{Onde cortar? Teoria de decisão, identificabilidade e estimação do limiar de classificação em escalas de autorrelato de ansiedade}}
+\author{Mateus Gomes de Araujo}
+\date{Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Pede-se a $N$ pessoas que indiquem, numa escala inteira de $0$ a $x$, o quanto se consideram ansiosas. A pergunta que motiva este trabalho é aparentemente simples: a partir de qual valor uma pessoa deve ser classificada como ansiosa? Mostramos que a resposta depende de três ingredientes que precisam ser declarados explicitamente: (i) um critério externo que defina o que significa \emph{ser} ansioso, (ii) a prevalência da condição e (iii) a razão entre os custos de falsos negativos e falsos positivos. Formalizamos o problema como uma decisão bayesiana sobre uma variável latente binária e provamos que, sob razão de verossimilhança monótona, a regra ótima é sempre um limiar, com localização dada explicitamente em função da prevalência e dos custos; o índice de Youden aparece como o caso particular em que a razão de custos é igual à razão de chances inversa da prevalência. Em seguida provamos um resultado negativo: sem critério externo, a distribuição marginal das respostas é compatível com \emph{qualquer} limiar entre $1$ e $x$, de modo que nenhum procedimento puramente baseado nos dados de um único item pode determinar o corte sem hipóteses paramétricas adicionais. Para o caso em que há uma subamostra de validação com diagnóstico clínico, derivamos cotas não assintóticas, via desigualdades de Hoeffding e Dvoretzky, Kiefer e Wolfowitz, para a probabilidade de escolher o corte errado e para a perda de desempenho (\emph{regret}) do corte estimado, das quais decorrem regras de tamanho amostral. Um estudo de Monte Carlo com 48 cenários e 500 réplicas cada compara sete procedimentos (Youden com padrão-ouro completo e parcial, misturas binomial e beta-binomial, percentil da prevalência, média mais um desvio-padrão e ponto médio da escala). Concluímos com um protocolo prático para a escolha e o relato do limiar.
+
+\medskip
+\noindent\textbf{Palavras-chave:} ponto de corte; índice de Youden; curva ROC; teoria da decisão; modelos de mistura finita; identificabilidade; ansiedade; autorrelato.
+\end{abstract}
+
+\section{Introdução}
+
+Instrumentos de autorrelato são o meio mais barato de rastrear sintomas psicológicos em grandes populações. No caso da ansiedade, escalas curtas como o GAD-7 \citep{spitzer2006} são usadas com pontos de corte (por exemplo, $10$ pontos) para separar casos prováveis de não casos. O formato mais simples possível é um único item: \emph{``De $0$ a $x$, o quanto você se considera ansioso(a)?''}. Esse formato aparece em pesquisas de opinião, em levantamentos institucionais de saúde mental e em escalas visuais analógicas discretizadas.
+
+A questão de onde colocar o limiar costuma ser resolvida por convenção (``acima da metade da escala''), por regras distribucionais (``média mais um desvio-padrão'') ou pela maximização de algum índice derivado da curva ROC, sendo o índice de Youden \citep{youden1950} o mais popular. Essas soluções respondem, implicitamente, a perguntas diferentes, e é comum que levem a cortes distintos para os mesmos dados \citep{perkins2006}. O objetivo deste artigo é tratar a escolha do limiar com rigor: definir formalmente o que é um limiar \emph{ótimo}, caracterizar quando ele existe e é único, mostrar o que pode e o que não pode ser aprendido a partir dos dados e quantificar a incerteza de sua estimação.
+
+As contribuições são as seguintes.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{Teoria da decisão (Seção~\ref{sec:decisao}).} Provamos que, sob razão de verossimilhança monótona, toda regra de classificação ótima é um limiar, e damos a localização exata do limiar em função da prevalência $\pi$ e da razão de custos. Mostramos que maximizar o índice de Youden equivale a supor $C_{FN}/C_{FP}=(1-\pi)/\pi$, uma hipótese raramente explicitada.
+\item \textbf{Identificação (Seção~\ref{sec:identificacao}).} Provamos que, sem um critério externo, a distribuição das respostas a um único item é compatível com qualquer limiar. Toda proposta de corte ``sem padrão-ouro'' é, portanto, uma consequência de hipóteses de modelagem, e não dos dados.
+\item \textbf{Estimação e tamanho amostral (Seção~\ref{sec:estimacao}).} Para a estimação com subamostra de validação, obtemos cotas exponenciais, válidas para amostras finitas, para a probabilidade de errar o corte e para o \emph{regret} em termos de índice de Youden.
+\item \textbf{Evidência numérica (Seções~\ref{sec:simulacao} e~\ref{sec:exemplo}).} Um estudo de Monte Carlo e um exemplo ilustrativo detalhado, ambos com dados simulados e código reprodutível.
+\end{enumerate}
+
+\section{Formulação do problema}\label{sec:formulacao}
+
+Seja $\K=\{0,1,\dots,x\}$ o conjunto de respostas possíveis, com $x\ge 2$. Para cada respondente $i=1,\dots,N$ observamos $X_i\in\K$. Postulamos uma variável latente binária $D_i\in\{0,1\}$, em que $D_i=1$ indica que a pessoa \emph{é} ansiosa segundo um critério externo de referência (por exemplo, diagnóstico de transtorno de ansiedade em entrevista clínica estruturada). Supomos que os pares $(X_i,D_i)$ são independentes e identicamente distribuídos, com
+\begin{equation}\label{eq:modelo}
+\pi=\Prob(D=1)\in(0,1),\qquad f_d(k)=\Prob(X=k\mid D=d),\quad d\in\{0,1\},\ k\in\K,
+\end{equation}
+de forma que a distribuição marginal observável é a mistura
+\begin{equation}\label{eq:marginal}
+p(k)=\Prob(X=k)=(1-\pi)f_0(k)+\pi f_1(k).
+\end{equation}
+
+\begin{definicao}[Regra de limiar]
+Para $c\in\{1,\dots,x\}$, a regra de limiar $\delta_c$ classifica como ansioso quem responde $X\ge c$, isto é, $\delta_c(X)=\ind\{X\ge c\}$. Os cortes triviais $c=0$ (todos ansiosos) e $c=x+1$ (ninguém ansioso) são excluídos salvo menção em contrário.
+\end{definicao}
+
+A sensibilidade, a especificidade e o índice de Youden de $\delta_c$ são
+\begin{equation}\label{eq:sesp}
+\Se(c)=\sum_{k\ge c}f_1(k),\qquad \Sp(c)=\sum_{k<c}f_0(k),\qquad J(c)=\Se(c)+\Sp(c)-1=\sum_{k\ge c}\bigl(f_1(k)-f_0(k)\bigr).
+\end{equation}
+Note que $\Se$ é não crescente e $\Sp$ é não decrescente em $c$; a curva ROC discreta é o conjunto de $x+2$ pontos $\{(1-\Sp(c),\Se(c)) : c=0,\dots,x+1\}$ ligados por segmentos.
+
+\begin{definicao}[Razão de verossimilhança]
+A razão de verossimilhança da resposta $k$ é $\LR(k)=f_1(k)/f_0(k)\in[0,\infty]$, com a convenção $a/0=\infty$ para $a>0$. Dizemos que o par $(f_0,f_1)$ tem \emph{razão de verossimilhança monótona} (RVM) se $\LR$ é não decrescente em $\K$.
+\end{definicao}
+
+A hipótese RVM traduz formalmente a ideia de que respostas mais altas são evidência mais forte de ansiedade. Ela é mais forte que a mera dominância estocástica $f_1\succeq f_0$, mas é satisfeita por modelos usuais. Em particular, vale o seguinte resultado, consequência da teoria de positividade total \citep{karlin1968}.
+
+\begin{lema}\label{lem:probit}
+Suponha que exista uma variável latente contínua $Y$ com $Y\mid D=d$ de densidade $g(y-\mu_d)$, em que $g$ é log-côncava e $\mu_1>\mu_0$, e que a resposta seja $X=\sum_{j=1}^{x}\ind\{Y>t_j\}$ para cortes latentes $t_1<\dots<t_x$. Então $(f_0,f_1)$ tem RVM.
+\end{lema}
+\begin{proof}
+Para $g$ log-côncava, a família de locação $\{g(\cdot-\mu)\}$ é $\mathrm{TP}_2$ em $(y,\mu)$. A probabilidade $f_d(k)=\int \ind\{t_k<y\le t_{k+1}\}g(y-\mu_d)\,dy$ (com $t_0=-\infty$, $t_{x+1}=\infty$) é a composição do núcleo $\mathrm{TP}_2$ $\ind\{t_k<y\le t_{k+1}\}$, em $(k,y)$, com um núcleo $\mathrm{TP}_2$ em $(y,\mu)$; pela fórmula básica de composição \citep[cap.~3]{karlin1968}, o resultado é $\mathrm{TP}_2$ em $(k,\mu)$, o que equivale a $\LR(k)$ não decrescente.
+\end{proof}
+
+O modelo do Lema~\ref{lem:probit} com $g$ normal é o modelo probit ordinal, usado na simulação da Seção~\ref{sec:simulacao}.
+
+\section{O limiar ótimo como problema de decisão}\label{sec:decisao}
+
+Sejam $C_{FP}>0$ o custo de classificar como ansioso quem não é (falso positivo) e $C_{FN}>0$ o custo de não classificar quem é (falso negativo). Um classificador possivelmente aleatorizado é uma função $\phi:\K\to[0,1]$, com $\phi(k)$ a probabilidade de classificar como ansioso quem respondeu $k$. Seu risco de Bayes é
+\begin{equation}\label{eq:risco}
+R(\phi)=C_{FP}(1-\pi)\,\E_0[\phi(X)]+C_{FN}\,\pi\,\bigl(1-\E_1[\phi(X)]\bigr).
+\end{equation}
+Definimos o limiar de decisão
+\begin{equation}\label{eq:tau}
+\tau=\frac{C_{FP}(1-\pi)}{C_{FN}\,\pi}.
+\end{equation}
+
+\begin{teorema}[Otimalidade das regras de limiar]\label{teo:bayes}
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+\item Um classificador $\phi^\ast$ minimiza $R$ entre todos os classificadores aleatorizados se e somente se $\phi^\ast(k)=1$ quando $\LR(k)>\tau$ e $\phi^\ast(k)=0$ quando $\LR(k)<\tau$, para todo $k$ com $p(k)>0$.
+\item Sob RVM, o classificador $\delta_{c^\ast_\tau}$, com
+\begin{equation}\label{eq:cotimo}
+c^\ast_\tau=\min\{k\in\K:\LR(k)>\tau\},
+\end{equation}
+é ótimo (com $c^\ast_\tau=x+1$ se o conjunto for vazio). Se, além disso, $\LR(k)\neq\tau$ para todo $k$, ele é o único classificador ótimo, a menos de valores em respostas de probabilidade nula.
+\end{enumerate}
+\end{teorema}
+\begin{proof}
+Reescrevendo \eqref{eq:risco},
+\begin{align*}
+R(\phi)&=C_{FN}\,\pi+\sum_{k\in\K}\phi(k)\,\bigl[C_{FP}(1-\pi)f_0(k)-C_{FN}\,\pi f_1(k)\bigr]\\
+&=C_{FN}\,\pi+\sum_{k\in\K}\phi(k)\,C_{FN}\,\pi\,f_0(k)\bigl[\tau-\LR(k)\bigr],
+\end{align*}
+em que a última igualdade vale para $f_0(k)>0$; quando $f_0(k)=0<f_1(k)$ o colchete é negativo e $\LR(k)=\infty>\tau$, de modo que a conclusão abaixo se mantém. Como $\phi(k)\in[0,1]$ entra linearmente, o mínimo é atingido termo a termo escolhendo $\phi(k)=1$ quando o coeficiente é negativo ($\LR(k)>\tau$) e $\phi(k)=0$ quando é positivo; quando é nulo, qualquer valor é ótimo. Isso prova (a), incluindo a necessidade, pois desviar dessa escolha em um $k$ com coeficiente não nulo e $p(k)>0$ aumenta estritamente o risco. Para (b), sob RVM o conjunto $A_\tau=\{k:\LR(k)>\tau\}$ é um intervalo superior de $\K$, isto é, $k\in A_\tau$ e $k'>k$ implicam $k'\in A_\tau$; logo $A_\tau=\{k:k\ge c^\ast_\tau\}$ e $\ind_{A_\tau}=\delta_{c^\ast_\tau}$, que satisfaz a caracterização de (a). A unicidade segue de (a), pois sem empates nenhum $k$ tem coeficiente nulo.
+\end{proof}
+
+\begin{corolario}[O que o índice de Youden supõe]\label{cor:youden}
+Sob RVM, $c_J=\min\{k:\LR(k)>1\}$ maximiza $J(c)$, e $J(c_J)=\sum_k\max\{f_1(k)-f_0(k),0\}$, a distância de variação total entre $f_0$ e $f_1$. Além disso, maximizar $J$ equivale a minimizar $R$ com $\tau=1$, isto é, com
+\begin{equation}\label{eq:youdencusto}
+\frac{C_{FN}}{C_{FP}}=\frac{1-\pi}{\pi}.
+\end{equation}
+\end{corolario}
+\begin{proof}
+Por \eqref{eq:sesp}, $J(c)=\sum_{k\ge c}(f_1(k)-f_0(k))$, que é maximizado ao incluir na soma exatamente os $k$ com $f_1(k)>f_0(k)$, ou seja, $\LR(k)>1$; sob RVM esse conjunto é $\{k\ge c_J\}$. O valor máximo é a soma das diferenças positivas, que é a distância de variação total. Para a equivalência, com $\tau=1$ temos $C_{FP}(1-\pi)=C_{FN}\pi=:\kappa$ e \eqref{eq:risco} fica $R(\delta_c)=\kappa\,[(1-\Sp(c))+(1-\Se(c))]=\kappa\,[1-J(c)]$.
+\end{proof}
+
+O Corolário~\ref{cor:youden} tem uma consequência prática que merece destaque. Se a prevalência de ansiedade na população for $\pi=0{,}20$, usar o corte de Youden equivale a declarar que deixar de identificar uma pessoa ansiosa é \emph{quatro vezes} mais grave do que rotular erroneamente uma pessoa não ansiosa. Essa pode ser uma escolha razoável num contexto de rastreamento seguido de avaliação clínica, mas é uma escolha normativa, e não estatística, e deve ser declarada.
+
+\begin{proposicao}[Monotonicidade]\label{prop:mono}
+Sob RVM, $c^\ast_\tau$ é não crescente em $\pi$ e em $C_{FN}/C_{FP}$, e não decrescente em $C_{FP}/C_{FN}$.
+\end{proposicao}
+\begin{proof}
+$\tau$ em \eqref{eq:tau} é estritamente decrescente em $\pi$ e em $C_{FN}/C_{FP}$. Se $\tau'<\tau$, então $\{k:\LR(k)>\tau\}\subseteq\{k:\LR(k)>\tau'\}$, e o mínimo do conjunto maior é menor ou igual.
+\end{proof}
+
+Isto é, quanto mais comum a condição ou quanto mais caro o falso negativo, mais baixo deve ser o corte. A Figura~\ref{fig:bayes}, na Seção~\ref{sec:exemplo}, ilustra a função $\pi\mapsto c^\ast_\tau$ para três razões de custo.
+
+\begin{observacao}[Sem RVM]
+Se $\LR$ não for monótona, o conjunto ótimo $\{k:\LR(k)>\tau\}$ pode não ser um intervalo superior, e nenhuma regra de limiar é ótima. Isso ocorre, por exemplo, quando há um viés de resposta concentrado no ponto máximo da escala (respostas $x$ dadas por não ansiosos que respondem de forma extrema). Nesses casos, a restrição a regras de limiar tem um custo que pode ser medido por $\max_\phi(-R(\phi))-\max_c(-R(\delta_c))$, e a inspeção de $\hat\LR(k)$ é uma verificação diagnóstica recomendada.
+\end{observacao}
+
+\section{O que os dados podem dizer: identificação}\label{sec:identificacao}
+
+Os resultados da seção anterior supõem $(\pi,f_0,f_1)$ conhecidos. Na prática, observamos $X_1,\dots,X_N$ e, eventualmente, $D_i$ para uma subamostra. Começamos pelo caso em que $D$ nunca é observado, que é o cenário literal da pergunta ``só perguntamos de $0$ a $x$''.
+
+\begin{teorema}[Não identificação sem critério externo]\label{teo:naoid}
+Seja $p$ uma distribuição em $\K$ com $p(k)>0$ para todo $k$. Para todo $c\in\{1,\dots,x\}$ e todo $\varepsilon\in(0,1)$ existe uma tripla $(\pi,f_0,f_1)$ tal que
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+\item a mistura \eqref{eq:marginal} reproduz exatamente $p$;
+\item $(f_0,f_1)$ tem RVM, com $\LR(k)<\infty$ para todo $k$;
+\item o corte de Youden é $c_J=c$, com $J(c)=1-\varepsilon$, e $c^\ast_\tau=c$ para todo $\tau$ no intervalo aberto $(\LR(c-1),\LR(c))$, que contém $1$.
+\end{enumerate}
+\end{teorema}
+\begin{proof}
+Seja $q=\sum_{k\ge c}p(k)\in(0,1)$ e defina $\pi=q$,
+\[
+f_1(k)=(1-\varepsilon)\frac{p(k)\ind\{k\ge c\}}{q}+\varepsilon\,p(k),\qquad
+f_0(k)=(1-\varepsilon)\frac{p(k)\ind\{k<c\}}{1-q}+\varepsilon\,p(k).
+\]
+Ambas são distribuições de probabilidade em $\K$. Para (i),
+$\pi f_1(k)+(1-\pi)f_0(k)=p(k)\bigl[(1-\varepsilon)(\ind\{k\ge c\}+\ind\{k<c\})+\varepsilon\bigr]=p(k)$.
+Para (ii), $\LR(k)=\ell_-:=\varepsilon/[(1-\varepsilon)/(1-q)+\varepsilon]$ para $k<c$ e $\LR(k)=\ell_+:=[(1-\varepsilon)/q+\varepsilon]/\varepsilon$ para $k\ge c$, com $0<\ell_-<1<\ell_+<\infty$; logo $\LR$ é finita e não decrescente. Para (iii), aplicando o Corolário~\ref{cor:youden}, $c_J=\min\{k:\LR(k)>1\}=c$ e $J(c)=\sum_{k\ge c}(f_1(k)-f_0(k))=(1-\varepsilon)+\varepsilon q-\varepsilon q=1-\varepsilon$. A afirmação sobre $c^\ast_\tau$ segue de \eqref{eq:cotimo}, pois $\LR(c-1)=\ell_-$ e $\LR(c)=\ell_+$.
+\end{proof}
+
+O Teorema~\ref{teo:naoid} é um resultado negativo forte: \emph{qualquer} corte é o corte ótimo de \emph{algum} modelo plenamente compatível com os dados e com a hipótese de RVM. Nenhum volume de dados de um único item, sem informação externa sobre $D$, pode distinguir entre essas explicações. Segue que os procedimentos ``sem padrão-ouro'' só produzem um corte definido porque impõem restrições adicionais sobre $(f_0,f_1)$, tipicamente uma forma paramétrica. A identificação vem, então, inteiramente da forma funcional assumida. Para famílias paramétricas há resultados positivos.
+
+\begin{proposicao}[Identificação paramétrica]\label{prop:param}
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+\item \textup{(Teicher, 1963.)} A~mistura de duas componentes, $\mathrm{Bin}(x,\theta_0)$ e $\mathrm{Bin}(x,\theta_1)$, com $\theta_0<\theta_1$ e $\pi\in(0,1)$, é identificável se e somente se $x\ge 3$.
+\item Uma família de misturas com vetor de parâmetros em um aberto $U\subseteq\mathbb{R}^{r}$, cuja aplicação $U\to\Delta^{x}$ (o simplexo de dimensão $x$) seja contínua, não pode ser identificável se $r>x$. Em particular, a mistura de duas beta-binomiais ($r=5$) exige $x\ge 5$.
+\end{enumerate}
+\end{proposicao}
+\begin{proof}
+(a) é o resultado clássico de \citet{teicher1963} para $k$ componentes, que exige $x\ge 2k-1$. Para (b), $\Delta^x$ é homeomorfo a um subconjunto de $\mathbb{R}^x$; uma aplicação contínua e injetiva de um aberto de $\mathbb{R}^r$ em $\mathbb{R}^x$ com $r>x$ comporia, com a inclusão $\mathbb{R}^x\hookrightarrow\mathbb{R}^r$, uma aplicação contínua injetiva de um aberto de $\mathbb{R}^r$ em $\mathbb{R}^r$ com imagem de interior vazio, o que contradiz o teorema da invariância do domínio de Brouwer.
+\end{proof}
+
+A Proposição~\ref{prop:param} tem implicação imediata para escalas curtas. Com $x=4$ (cinco categorias, como numa escala Likert), a mistura beta-binomial, que é a extensão natural da binomial para acomodar sobredispersão, simplesmente não é identificável. Mesmo quando a identificação vale, ela é frágil: depende de a forma paramétrica estar correta, e a Seção~\ref{sec:simulacao} mostra que pequenos erros de especificação deslocam o corte estimado.
+
+\begin{observacao}[Dimensional ou categórico?]
+Toda a construção pressupõe que existe uma classe latente $D$. Se a ansiedade for um contínuo sem descontinuidade natural, hipótese apoiada por boa parte da literatura taxométrica \citep{meehl1995}, um modelo de duas classes ajustado aos dados apenas reproduz assimetria e curtose da distribuição marginal, e o corte resultante não tem interpretação substantiva. Nesse caso, o corte é uma convenção, cuja escolha deve ser guiada por critérios externos (prognóstico, resposta a tratamento, prejuízo funcional) e pelos custos de Seção~\ref{sec:decisao}.
+\end{observacao}
+
+\section{Estimação e incerteza}\label{sec:estimacao}
+
+\subsection{Com subamostra de validação}
+
+Suponha que uma subamostra aleatória simples de tamanho $m$, estratificada ou não, passe por avaliação de referência, obtendo-se $n_1$ casos ($D=1$) e $n_0=m-n_1$ não casos. Os estimadores naturais são as proporções empíricas
+\[
+\hat\Se(c)=\frac{1}{n_1}\sum_{i:D_i=1}\ind\{X_i\ge c\},\qquad
+\hat\Sp(c)=\frac{1}{n_0}\sum_{i:D_i=0}\ind\{X_i<c\},\qquad
+\hat J(c)=\hat\Se(c)+\hat\Sp(c)-1,
+\]
+e o corte estimado é $\hat c=\argmax_c\hat J(c)$, com empates resolvidos pelo menor $c$. Para $c$ fixo, $\hat J(c)$ é não viesado, com
+\begin{equation}\label{eq:varJ}
+\operatorname{Var}\bigl[\hat J(c)\mid n_0,n_1\bigr]=\frac{\Se(c)(1-\Se(c))}{n_1}+\frac{\Sp(c)(1-\Sp(c))}{n_0},
+\end{equation}
+e $\hat J(c)$ é assintoticamente normal. Contudo, $\hat J(\hat c)=\max_c\hat J(c)$ é viesado para cima (o máximo de estimadores não viesados superestima o máximo das médias, pela desigualdade de Jensen aplicada à função convexa $\max$), fenômeno documentado por \citet{fluss2005}. Intervalos para $J(c^\ast)$ e para a distribuição de $\hat c$ devem, portanto, ser obtidos por bootstrap estratificado por $D$ \citep{efron1993}.
+
+O resultado a seguir quantifica, sem aproximações assintóticas, quão rapidamente $\hat c$ acerta o corte ótimo.
+
+\begin{teorema}[Cotas de amostra finita]\label{teo:cotas}
+Condicionalmente a $n_0,n_1\ge 1$, seja $c_J$ o corte de Youden populacional.
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+\item \emph{Regret.} Para todo $\varepsilon>0$,
+\[
+\Prob\bigl[J(c_J)-J(\hat c)>\varepsilon\bigr]\le 2e^{-n_1\varepsilon^2/8}+2e^{-n_0\varepsilon^2/8}.
+\]
+\item \emph{Acerto do corte.} Se $c_J$ é único e $\Delta=J(c_J)-\max_{c\neq c_J}J(c)>0$, então
+\[
+\Prob[\hat c\neq c_J]\le 2e^{-n_1\Delta^2/8}+2e^{-n_0\Delta^2/8}.
+\]
+\end{enumerate}
+\end{teorema}
+\begin{proof}
+Seja $S=\max_c|\hat J(c)-J(c)|$. Como $\hat J(\hat c)\ge\hat J(c_J)$,
+\[
+J(c_J)-J(\hat c)=\bigl[J(c_J)-\hat J(c_J)\bigr]+\bigl[\hat J(c_J)-\hat J(\hat c)\bigr]+\bigl[\hat J(\hat c)-J(\hat c)\bigr]\le 2S.
+\]
+Além disso, $S\le S_1+S_0$, com $S_1=\sup_c|\hat\Se(c)-\Se(c)|$ e $S_0=\sup_c|\hat\Sp(c)-\Sp(c)|$. Mas $\hat\Se(\cdot)$ é a função de sobrevivência empírica de $n_1$ observações i.i.d.\ de $f_1$, e $\hat\Sp(\cdot)$ é a função de distribuição empírica (avaliada em $c-1$) de $n_0$ observações de $f_0$. A desigualdade de Dvoretzky, Kiefer e Wolfowitz com a constante ótima de \citet{massart1990} (válida para distribuições quaisquer, inclusive discretas) dá $\Prob(S_d>t)\le 2e^{-2n_dt^2}$. Assim,
+\[
+\Prob[2S>\varepsilon]\le\Prob[S_1>\varepsilon/4]+\Prob[S_0>\varepsilon/4]\le 2e^{-n_1\varepsilon^2/8}+2e^{-n_0\varepsilon^2/8},
+\]
+o que prova (a). Para (b), se $\hat c\neq c_J$ então $J(c_J)-J(\hat c)\ge\Delta$; basta aplicar (a) com $\varepsilon=\Delta$, observando que o evento $\{J(c_J)-J(\hat c)\ge\Delta\}$ está contido em $\{2S\ge\Delta\}$ e que a cota de Massart vale também com desigualdade não estrita.
+\end{proof}
+
+\begin{corolario}[Tamanho da subamostra de validação]\label{cor:n}
+Para garantir $\Prob[J(c_J)-J(\hat c)>\varepsilon]\le\alpha$, basta
+\begin{equation}\label{eq:nmin}
+\min(n_0,n_1)\ge\frac{8}{\varepsilon^2}\ln\frac{4}{\alpha}.
+\end{equation}
+Com amostragem aleatória simples de tamanho $m$, isso exige $m\approx\frac{8}{\varepsilon^2\min(\pi,1-\pi)}\ln\frac{4}{\alpha}$.
+\end{corolario}
+
+A cota é deliberadamente conservadora (não depende de $f_0,f_1$ nem de $x$) e serve como garantia de pior caso: com $\varepsilon=0{,}10$ e $\alpha=0{,}05$, exige $\min(n_0,n_1)\ge 3\,506$. Duas lições qualitativas, porém, são robustas. Primeiro, o fator limitante é o número de \emph{casos} $n_1$, de modo que a validação deve, sempre que possível, ser estratificada por $D$ ou, na prática, sobreamostrar respostas altas. Segundo, a parte (b) mostra que acertar \emph{exatamente} o corte depende de $\Delta^{-2}$, que pode ser enorme quando $J$ é achatado em torno do máximo; mas, nesse caso, errar o corte por uma unidade custa pouco, e a parte (a) garante que o \emph{regret} é controlado independentemente de $\Delta$. Por isso, recomendamos reportar a distribuição bootstrap de $\hat c$ e o \emph{regret}, e não apenas um ``corte ótimo''.
+
+Para dimensionamento por precisão de $\Se$ e $\Sp$ num corte pré-especificado, a fórmula assintótica clássica de \citet{buderer1996} é menos conservadora: $n_1=z_{1-\alpha/2}^2\,\Se(1-\Se)/d^2$ e $m=n_1/\pi$, com $d$ a semiamplitude desejada do intervalo. Intervalos de confiança para proporções devem usar o método de \citet{wilson1927}, que mantém a cobertura nominal perto de $0$ e $1$.
+
+\begin{observacao}[Verificação dependente da resposta]
+Quando a probabilidade de verificação depende de $X$ (por exemplo, se só são entrevistados os que pontuam alto), $\hat\Se$ e $\hat\Sp$ ingênuos são viesados \citep{begg1983}. Se a verificação depende apenas de $X$, a correção é imediata: estime $\Prob(D=1\mid X=k)$ na subamostra verificada e $p(k)$ na amostra completa, e use $f_d(k)=\Prob(D=d\mid X=k)\,p(k)/\Prob(D=d)$. Esse estimador em duas fases também é mais eficiente que o ingênuo sob verificação aleatória, pois aproveita as $N$ respostas na estimação de $p$.
+\end{observacao}
+
+\subsection{Sem subamostra de validação: modelos de mistura}
+
+Na ausência de qualquer $D_i$, a única via (Teorema~\ref{teo:naoid}) é postular uma família paramétrica. Consideramos duas.
+
+\paragraph{Mistura binomial.} $f_d=\mathrm{Bin}(x,\theta_d)$. Como as respostas só entram pelas contagens $n_k=\#\{i:X_i=k\}$, a log-verossimilhança é $\ell(\pi,\theta_0,\theta_1)=\sum_k n_k\ln[(1-\pi)b_0(k)+\pi b_1(k)]$, com $b_d(k)=\binom{x}{k}\theta_d^k(1-\theta_d)^{x-k}$. O algoritmo EM \citep{dempster1977} tem passos fechados (derivação no Apêndice~\ref{ap:em}): dado o estado atual, calcule as responsabilidades $r_k=\pi b_1(k)/[(1-\pi)b_0(k)+\pi b_1(k)]$ e atualize
+\begin{equation}\label{eq:em}
+\pi\leftarrow\frac{\sum_kn_kr_k}{N},\qquad
+\theta_1\leftarrow\frac{\sum_kn_kr_kk}{x\sum_kn_kr_k},\qquad
+\theta_0\leftarrow\frac{\sum_kn_k(1-r_k)k}{x\sum_kn_k(1-r_k)}.
+\end{equation}
+O custo por iteração é $O(x)$, independentemente de $N$.
+
+\paragraph{Mistura beta-binomial.} $f_d=\mathrm{BB}(x,a_d,b_d)$, que acomoda sobredispersão (heterogeneidade dentro de cada classe), com $\Prob(X=k)=\binom{x}{k}B(k+a_d,x-k+b_d)/B(a_d,b_d)$. Maximizamos a log-verossimilhança diretamente por L-BFGS-B sobre parâmetros transformados ($\ln a_d$, $\ln b_d$, $\operatorname{logit}\pi$), com múltiplos pontos de partida para mitigar máximos locais.
+
+Em ambos os casos, o corte estimado é obtido substituindo-se as estimativas em \eqref{eq:cotimo}: $\hat c=\min\{k:\hat\LR(k)>\hat\tau\}$, com $\hat\tau$ usando $\hat\pi$. A existência de duas classes deve ser testada antes. O teste da razão de verossimilhanças de uma contra duas componentes não tem distribuição assintótica $\chi^2$, pois sob $H_0$ o parâmetro $\pi$ está na fronteira e $\theta_1$ não é identificado; usamos o bootstrap paramétrico de \citet{mclachlan1987} e, como critério complementar, o BIC \citep{schwarz1978}.
+
+\section{Estudo de simulação}\label{sec:simulacao}
+
+\subsection{Desenho}
+
+Avaliamos sete procedimentos de escolha do corte em $48$ cenários, cruzando: dois modelos geradores, duas amplitudes de escala ($x\in\{4,10\}$), duas prevalências ($\pi\in\{0{,}10;\,0{,}25\}$), duas separações entre as classes e três tamanhos amostrais ($N\in\{100;\,500;\,2\,000\}$), com $R=500$ réplicas por cenário.
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{Probit ordinal (PO).} $Y\mid D=d\sim\mathcal{N}(\delta d,1)$ e $X=\sum_j\ind\{Y>t_j\}$, com $x$ cortes latentes igualmente espaçados entre $-0{,}6$ e $4{,}4$, fixos entre cenários; $\delta\in\{1{,}5;\,2{,}5\}$. Pelo Lema~\ref{lem:probit}, vale RVM.
+\item \textbf{Beta-binomial (BB).} $X\mid D=d\sim\mathrm{BB}(x,\mu_d\phi,(1-\mu_d)\phi)$ com $\phi=6$, $\mu_0=0{,}2$ e $\mu_1=0{,}2+0{,}2\,\delta$. Aqui a mistura beta-binomial está corretamente especificada.
+\end{itemize}
+
+O alvo é o corte de Youden populacional $c_J$, calculado exatamente a partir de $(f_0,f_1)$. Os procedimentos são: (1)~Youden empírico com $D$ observado para toda a amostra, que serve de referência inatingível na prática; (2)~Youden empírico numa subamostra aleatória de validação com $20\%$ da amostra, usando o ponto médio da escala quando a subamostra não contém casos ou não contém não casos; (3)~mistura binomial por EM e (4)~mistura beta-binomial por máxima verossimilhança, ambas com o corte $\min\{k:\hat\LR(k)>1\}$; a mistura beta-binomial só é aplicada para $x=10$, pois para $x=4$ não é identificável (Proposição~\ref{prop:param}); (5)~o percentil da prevalência, isto é, o corte cuja proporção de positivos $\hat\Prob(X\ge c)$ é mais próxima de $\pi$, com o valor \emph{verdadeiro} de $\pi$ fornecido ao método, o que o favorece; (6)~$\lceil\bar X+s_X\rceil$; (7)~o ponto médio $\lceil x/2\rceil$.
+
+A métrica principal é o \emph{regret} $J(c_J)-J(\hat c)\ge0$, a perda de índice de Youden em relação ao corte ótimo, que não penaliza erros de corte entre posições quase equivalentes. Reportamos também a proporção de acertos exatos, $\Prob(\hat c=c_J)$.
+
+\subsection{Resultados}
+
+A Figura~\ref{fig:sim} resume o \emph{regret} médio por tamanho amostral, e a Tabela~\ref{tab:sim} detalha os cenários com $N=500$. Quatro achados se destacam.
+
+\textbf{(i) Só os métodos com critério externo são consistentes.} O \emph{regret} do Youden com validação cai de $0{,}066$ ($N=100$) para $0{,}021$ ($N=500$) e $0{,}007$ ($N=2\,000$), na média dos cenários, acompanhando o padrão-ouro completo ($0{,}020$; $0{,}005$; $0{,}002$). A taxa é compatível com o Teorema~\ref{teo:cotas}. O custo de validar apenas $20\%$ da amostra é, grosso modo, o de ter uma amostra cinco vezes menor. Com $N=100$ e $\pi=0{,}10$, a subamostra tem em média dois casos, e em $11\%$ a $14\%$ das réplicas não contém nenhum, o que ilustra que o fator limitante é $n_1$.
+
+\textbf{(ii) Misturas não melhoram com mais dados quando mal especificadas.} O \emph{regret} médio da mistura binomial passa de $0{,}062$ para $0{,}042$ entre $N=100$ e $N=2\,000$, e o da beta-binomial fica estável em torno de $0{,}18$. No modelo PO, a beta-binomial \emph{piora} com $N$ ($0{,}23$ para $0{,}30$ com $x=10$), pois converge para o corte de um modelo errado, com viés médio de $-1{,}4$ ponto de escala. Quando corretamente especificada (modelo BB), ela é consistente, mas lenta: $0{,}124$, $0{,}088$ e $0{,}053$. A mistura binomial funciona bem justamente no modelo BB, que ela não especifica corretamente, e mal no PO; esse comportamento errático é a manifestação empírica do Teorema~\ref{teo:naoid}: o corte é determinado pela forma funcional, e acertar depende de a forma assumida ``coincidir'' com a verdadeira na região do corte.
+
+\textbf{(iii) Regras distribucionais respondem a outra pergunta.} O percentil da prevalência, mesmo usando o $\pi$ verdadeiro, tem viés médio de $+1$ ponto de escala e \emph{regret} em torno de $0{,}10$. Ele escolhe o corte em que a proporção de positivos iguala $\pi$, o que, com classes sobrepostas, sacrifica sensibilidade. A regra média mais um desvio-padrão tem \emph{regret} de $0{,}08$ a $0{,}09$, que não diminui com $N$, e seu comportamento depende fortemente de $\pi$: no cenário PO com $x=4$ e $\delta=2{,}5$, por exemplo, ela acerta sempre com $\pi=0{,}10$ e erra sempre com $\pi=0{,}25$. A razão é que $\bar X+s_X$ é uma função da distribuição marginal, cuja forma muda com a prevalência, enquanto $c_J$ não depende de $\pi$.
+
+\textbf{(iv) O bom desempenho do ponto médio é um artefato.} Para $x=4$, o corte ótimo em todos os cenários é $2=\lceil 4/2\rceil$, e a regra acerta por construção. Para $x=10$ o ponto médio erra sistematicamente no modelo PO (\emph{regret} $\approx0{,}08$), cujo corte ótimo é $3$ ou $4$. Uma regra que não olha para os dados não pode ser recomendada: seu desempenho depende inteiramente de onde a escala posiciona as classes, algo desconhecido na prática.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{fig/fig4_simulacao.pdf}
+\caption{\emph{Regret} médio $J(c_J)-J(\hat c)$ por tamanho amostral, média sobre prevalências e separações ($4$ cenários por ponto, $500$ réplicas cada). A mistura beta-binomial não é identificável para $x=4$. Valores detalhados na Tabela~\ref{tab:sim}.}\label{fig:sim}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Resultados com $N=500$: \emph{regret} $\times100$ e, entre parênteses, percentual de acerto exato do corte. PO: probit ordinal; BB: beta-binomial; $J^\ast$: $100\times J(c_J)$. Métodos: YC, Youden com padrão-ouro completo; YV, Youden com validação de $20\%$; MB, mistura binomial; MBB, mistura beta-binomial; Pct, percentil de $\pi$; M+DP, média mais um desvio-padrão; PM, ponto médio. n.i.: não identificável.}\label{tab:sim}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr rrrrrrr}
+\toprule
+Modelo & $x$ & $\delta$ & $\pi$ & $c_J$ & $J^\ast$ & YC & YV & MB & MBB & Pct & M+DP & PM \\
+\midrule
+PO & 4 & 1{,}5 & 0{,}10 & 2 & 52{,}5 & 0{,}0 (100) & 1{,}7 (94) & 23{,}8 (11) & n.i. & 26{,}7 (36) & 0{,}0 (100) & 0{,}0 (100) \\
+PO & 4 & 1{,}5 & 0{,}25 & 2 & 52{,}5 & 0{,}0 (100) & 0{,}5 (98) & 0{,}1 (100) & n.i. & 0{,}0 (100) & 0{,}0 (100) & 0{,}0 (100) \\
+\addlinespace[2pt]
+PO & 4 & 2{,}5 & 0{,}10 & 2 & 78{,}1 & 0{,}0 (100) & 0{,}4 (99) & 15{,}2 (70) & n.i. & 37{,}6 (0) & 0{,}1 (100) & 0{,}0 (100) \\
+PO & 4 & 2{,}5 & 0{,}25 & 2 & 78{,}1 & 0{,}0 (100) & 0{,}0 (100) & 1{,}6 (96) & n.i. & 0{,}9 (98) & 37{,}6 (0) & 0{,}0 (100) \\
+\addlinespace[2pt]
+PO & 10 & 1{,}5 & 0{,}10 & 3 & 53{,}4 & 0{,}6 (55) & 2{,}9 (39) & 11{,}1 (3) & 22{,}9 (2) & 13{,}5 (0) & 1{,}3 (0) & 13{,}5 (0) \\
+PO & 10 & 1{,}5 & 0{,}25 & 3 & 53{,}4 & 0{,}4 (60) & 1{,}4 (50) & 7{,}3 (35) & 19{,}4 (6) & 1{,}1 (0) & 13{,}5 (0) & 13{,}5 (0) \\
+\addlinespace[2pt]
+PO & 10 & 2{,}5 & 0{,}10 & 4 & 78{,}1 & 0{,}8 (65) & 3{,}2 (48) & 10{,}7 (16) & 37{,}9 (1) & 10{,}4 (0) & 2{,}2 (8) & 2{,}3 (0) \\
+PO & 10 & 2{,}5 & 0{,}25 & 4 & 78{,}1 & 0{,}5 (77) & 1{,}3 (60) & 2{,}2 (80) & 25{,}3 (10) & 2{,}4 (2) & 16{,}5 (0) & 2{,}3 (0) \\
+\addlinespace[2pt]
+BB & 4 & 1{,}5 & 0{,}10 & 2 & 43{,}2 & 1{,}2 (81) & 3{,}8 (57) & 1{,}8 (71) & n.i. & 14{,}0 (0) & 4{,}7 (67) & 0{,}0 (100) \\
+BB & 4 & 1{,}5 & 0{,}25 & 2 & 43{,}2 & 0{,}4 (93) & 2{,}2 (71) & 0{,}2 (96) & n.i. & 1{,}1 (92) & 14{,}0 (0) & 0{,}0 (100) \\
+\addlinespace[2pt]
+BB & 4 & 2{,}5 & 0{,}10 & 2 & 65{,}2 & 0{,}8 (89) & 3{,}1 (67) & 0{,}1 (99) & n.i. & 8{,}4 (0) & 7{,}0 (4) & 0{,}0 (100) \\
+BB & 4 & 2{,}5 & 0{,}25 & 2 & 65{,}2 & 0{,}3 (95) & 1{,}7 (77) & 0{,}1 (99) & n.i. & 7{,}2 (1) & 7{,}3 (0) & 0{,}0 (100) \\
+\addlinespace[2pt]
+BB & 10 & 1{,}5 & 0{,}10 & 4 & 51{,}0 & 0{,}9 (52) & 3{,}2 (34) & 0{,}8 (6) & 11{,}2 (14) & 14{,}5 (0) & 5{,}3 (0) & 5{,}3 (0) \\
+BB & 10 & 1{,}5 & 0{,}25 & 4 & 51{,}0 & 0{,}5 (57) & 2{,}0 (40) & 0{,}3 (59) & 9{,}7 (16) & 5{,}0 (4) & 13{,}2 (0) & 5{,}3 (0) \\
+\addlinespace[2pt]
+BB & 10 & 2{,}5 & 0{,}10 & 5 & 73{,}9 & 1{,}1 (58) & 3{,}6 (35) & 3{,}0 (1) & 7{,}8 (18) & 11{,}6 (0) & 1{,}8 (59) & 0{,}0 (100) \\
+BB & 10 & 2{,}5 & 0{,}25 & 5 & 73{,}9 & 0{,}6 (73) & 2{,}0 (45) & 1{,}0 (46) & 6{,}3 (19) & 3{,}7 (18) & 12{,}6 (0) & 0{,}0 (100) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\section{Exemplo ilustrativo}\label{sec:exemplo}
+
+Para tornar concretos os resultados anteriores, geramos uma amostra de $N=800$ respostas numa escala de $0$ a $10$ a partir do modelo probit ordinal da Seção~\ref{sec:simulacao}, com $\pi=0{,}20$ e separação latente $\mu_1-\mu_0=2{,}5$. Por construção conhecemos a verdade: o corte de Youden populacional é $c_J=4$, com $J(4)=0{,}781$, $\Se(4)=0{,}924$ e $\Sp(4)=0{,}857$. Na amostra, $177$ pessoas ($22{,}1\%$) pertencem à classe ansiosa; a média das respostas é $2{,}74$ e o desvio-padrão, $2{,}47$. Analisamos os dados como um pesquisador que não conhece a verdade.
+
+\paragraph{Sem padrão-ouro.} A Figura~\ref{fig:mistura} mostra as duas misturas ajustadas. A mistura binomial estima $\hat\pi=0{,}361$, $\hat\theta_0=0{,}126$ e $\hat\theta_1=0{,}535$ e produz $\hat c=4$, coincidindo com o corte correto, mas com prevalência superestimada em $64\%$. A mistura beta-binomial produz $\hat c=2$ e uma decomposição sem sentido substantivo: a ``classe ansiosa'' é uma corcova estreita no meio da escala, e a razão de verossimilhança ajustada não é monótona. Os critérios de seleção desautorizam ambas (Tabela~\ref{tab:bic}). A beta-binomial de \emph{uma} componente tem o menor BIC, inferior ao da mistura binomial por $118$ pontos, o que indica que a ``segunda classe'' da mistura binomial é, na métrica do próprio modelo, apenas sobredispersão. O teste da razão de verossimilhanças por bootstrap paramétrico ($B=199$) de uma contra duas componentes beta-binomiais dá $\mathrm{LR}=5{,}08$ e $p=0{,}18$. Ou seja, embora existam de fato duas classes bem separadas, \emph{os dados de um único item não trazem evidência delas}, exatamente como antecipa o Teorema~\ref{teo:naoid}. O acerto da mistura binomial é, nesse sentido, acidental.
+
+\begin{table}[ht]
+\centering
+\caption{Ajuste dos modelos de uma e duas componentes no exemplo ($N=800$). Menor BIC é melhor.}\label{tab:bic}
+\begin{tabular}{lrrrc}
+\toprule
+Modelo & parâmetros & $\ell$ & BIC & $\hat c$ \\
+\midrule
+Binomial, 1 componente & 1 & $-2\,144{,}9$ & $4\,296{,}4$ & n.a. \\
+Binomial, 2 componentes & 3 & $-1\,750{,}5$ & $3\,521{,}0$ & 4 \\
+Beta-binomial, 1 componente & 2 & $-1\,694{,}8$ & $\mathbf{3\,403{,}0}$ & n.a. \\
+Beta-binomial, 2 componentes & 5 & $-1\,692{,}3$ & $3\,418{,}0$ & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{fig/fig1_mistura.pdf}
+\caption{Exemplo ilustrativo (dados simulados, $N=800$, $x=10$). Barras: frequências observadas. Linhas: componentes ponderadas das misturas ajustadas. A linha tracejada marca o corte estimado por cada modelo. O corte verdadeiro é $c_J=4$.}\label{fig:mistura}
+\end{figure}
+
+\paragraph{Com subamostra de validação.} Sorteamos $m=160$ respondentes ($20\%$) para avaliação de referência, dos quais $n_1=37$ são casos. O índice de Youden empírico é máximo em $\hat c=4$ (Figura~\ref{fig:roc}), com $\hat\Se(4)=37/37=1{,}000$ (IC de Wilson a $95\%$: $0{,}906$ a $1{,}000$) e $\hat\Sp(4)=112/123=0{,}911$ (IC: $0{,}847$ a $0{,}949$). No bootstrap estratificado com $2\,000$ réplicas, $\hat c=4$ em $98\%$ das réplicas e $\hat c=5$ nas demais, de modo que a escolha do corte é estável. Já o valor do índice não é: $\hat J(4)=0{,}911$, contra $J(4)=0{,}781$ populacional, e o intervalo bootstrap percentil do máximo ($0{,}862$ a $0{,}959$) \emph{não cobre} o valor verdadeiro. É o viés de otimismo discutido na Seção~\ref{sec:estimacao}, que o bootstrap ingênuo não corrige, porque reaplica o mesmo $\argmax$ às reamostras. A recomendação prática é estimar o desempenho do corte escolhido numa amostra independente, ou por validação cruzada, e não na mesma amostra em que ele foi otimizado.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{fig/fig2_roc.pdf}
+\caption{Subamostra de validação ($m=160$, $n_1=37$). Esquerda: curva ROC empírica e populacional; o círculo marca o corte de Youden estimado. Direita: índice de Youden por corte, populacional e estimado.}\label{fig:roc}
+\end{figure}
+
+\paragraph{Sensibilidade a custos e prevalência.} A Figura~\ref{fig:bayes} mostra o corte de Bayes \eqref{eq:cotimo}, calculado com as distribuições verdadeiras, em função de $\pi$ para três razões de custo. Com custos iguais e $\pi=0{,}20$, o corte que minimiza o número total de erros é $5$, e não $4$; o corte de Youden só é ótimo, para $\pi=0{,}20$, quando o falso negativo custa cerca de quatro vezes o falso positivo, conforme o Corolário~\ref{cor:youden}. Em prevalências baixas, típicas de rastreamento na população geral, o corte de mínimo erro sobe para $6$ ou $7$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\linewidth]{fig/fig3_bayes.pdf}
+\caption{Corte de Bayes $c^\ast_\tau$ em função da prevalência $\pi$ para três razões de custo, no modelo do exemplo. A linha tracejada é o corte de Youden, que não depende de $\pi$. Ilustra a Proposição~\ref{prop:mono}.}\label{fig:bayes}
+\end{figure}
+
+
+\section{Discussão e protocolo recomendado}\label{sec:discussao}
+
+Os resultados teóricos e numéricos convergem para uma mensagem central: \emph{o limiar de ansiedade não é uma propriedade da distribuição das respostas}. Ele é a solução de um problema de decisão cujos dados de entrada são as distribuições condicionais $f_0$ e $f_1$, que só podem ser estimadas com algum critério externo, e dois parâmetros que não vêm da amostra: a prevalência na população de aplicação e a razão de custos.
+
+\paragraph{Por que o ``corte sem padrão-ouro'' não existe.} O Teorema~\ref{teo:naoid} mostra que, com um único item, a distribuição marginal é compatível com qualquer corte. Modelos de mistura contornam o problema impondo forma paramétrica, mas a simulação mostra que, sob especificação incorreta, eles convergem para cortes errados e a incerteza amostral deixa de ser o problema principal. O exemplo da Seção~\ref{sec:exemplo} é eloquente: com duas classes reais e bem separadas, o BIC e o teste por bootstrap preferem uma única classe sobredispersa. Isso não é falha dos critérios, e sim a constatação de que os dados não contêm a informação procurada. Abordagens de classes latentes \citep{hui1980,mclachlan2000} tornam-se informativas quando há vários indicadores condicionalmente independentes dada a classe, por exemplo vários itens ou um item e um segundo instrumento, e não com um só.
+
+\paragraph{Por que Youden não é neutro.} O Corolário~\ref{cor:youden} explicita a razão de custos implícita no índice de Youden. Em populações de baixa prevalência, ele implica tolerar muitos falsos positivos por verdadeiro positivo; isso é adequado para rastreamento seguido de confirmação, mas inadequado se a classificação tiver consequências diretas para a pessoa. A divergência entre critérios ``ótimos'' derivados da curva ROC, observada empiricamente por \citet{perkins2006}, é explicada pelo Teorema~\ref{teo:bayes}: cada critério corresponde a um $\tau$ diferente.
+
+\paragraph{Por que reportar mais de um corte.} A perda de informação ao dicotomizar uma medida graduada é bem documentada \citep{altman2006}. Quando a decisão admite uma terceira opção (por exemplo, ``encaminhar para avaliação''), a regra de Bayes com três ações leva naturalmente a dois cortes, $c_{\text{baixo}}<c_{\text{alto}}$, com uma zona intermediária de indeterminação, construída com dois valores de $\tau$. É a forma rigorosa de reconhecer que respostas intermediárias carregam pouca evidência em qualquer direção.
+
+\paragraph{Validade de medida.} Toda a análise supõe que $f_0$ e $f_1$ são as mesmas na população em que o corte é estimado e naquela em que é aplicado. Diferenças de estilo de resposta entre grupos (idade, sexo, cultura, escolaridade) violam essa hipótese e fazem com que um mesmo corte tenha sensibilidade e especificidade diferentes entre grupos. A verificação de invariância de medida, por exemplo estimando $\hat J(c)$ separadamente por grupo, deve preceder a adoção de um corte único.
+
+\subsection*{Protocolo recomendado}
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+\item \textbf{Defina o critério de referência} que operacionaliza ``ser ansioso'' (por exemplo, diagnóstico por entrevista clínica estruturada ou um instrumento validado). Sem ele, o corte é uma convenção e deve ser declarado como tal.
+\item \textbf{Declare a prevalência de aplicação e a razão de custos} $C_{FN}/C_{FP}$, e calcule $\tau$ por \eqref{eq:tau}. Se optar por Youden, declare a razão de custos implícita \eqref{eq:youdencusto}.
+\item \textbf{Dimensione a subamostra de validação} pelo número de casos $n_1$, usando o Corolário~\ref{cor:n} como garantia conservadora ou a fórmula de \citet{buderer1996} para precisão de $\Se$ e $\Sp$; sobreamostre respostas altas e corrija pela probabilidade de verificação \citep{begg1983}.
+\item \textbf{Estime} $\hat f_0$, $\hat f_1$ e $\hat\LR(k)$, verifique visualmente a monotonicidade de $\hat\LR$ (Teorema~\ref{teo:bayes}) e obtenha $\hat c=\min\{k:\hat\LR(k)>\tau\}$.
+\item \textbf{Quantifique a incerteza} por bootstrap estratificado: reporte a distribuição de $\hat c$ e intervalos de Wilson para $\Se(\hat c)$ e $\Sp(\hat c)$, de preferência numa amostra independente da usada para escolher o corte.
+\item \textbf{Reporte a análise de sensibilidade}: a função $(\pi,C_{FN}/C_{FP})\mapsto c^\ast_\tau$, como na Figura~\ref{fig:bayes}, para que usuários com outros contextos possam escolher seu próprio corte.
+\item \textbf{Verifique a invariância} do desempenho entre os grupos relevantes antes de adotar um corte único.
+\end{enumerate}
+
+\paragraph{Limitações.} A simulação cobre dois modelos geradores e um único alvo (Youden); outros alvos, como o erro total, levariam a conclusões qualitativamente iguais pelo Teorema~\ref{teo:bayes}, mas com números diferentes. As cotas do Teorema~\ref{teo:cotas} são de pior caso e, por isso, conservadoras. Não tratamos de erros de classificação no próprio padrão de referência, situação em que a sensibilidade e a especificidade estimadas são as do item \emph{relativo} a um critério imperfeito \citep{pepe2003,zhou2011}. Todos os dados aqui são simulados: os números ilustram propriedades dos métodos, e não descrevem nenhuma população real.
+
+
+\section{Conclusão}
+
+Perguntar a $N$ pessoas ``de $0$ a $x$, quão ansiosa você se considera'' produz dados que, sozinhos, não determinam onde está a fronteira entre ansiosos e não ansiosos. Demonstramos que o corte ótimo existe e é um limiar sob razão de verossimilhança monótona, que sua posição depende explicitamente da prevalência e dos custos de erro, que nenhum procedimento sem critério externo pode identificá-lo a partir de um único item, e que, com uma subamostra de validação, ele é estimado com garantias exponenciais de amostra finita. Na prática, a pergunta ``onde colocar o limiar?'' deve ser substituída por três perguntas mais precisas: \emph{ansioso segundo qual critério? em qual população? e a que custo de cada tipo de erro?} Respondidas essas, a estatística fornece o corte e sua incerteza; sem elas, qualquer número é uma convenção.
+
+
+\appendix
+\section{Derivação do algoritmo EM para a mistura binomial}\label{ap:em}
+
+Introduza os indicadores latentes $Z_i=D_i$. A log-verossimilhança completa é
+\begin{multline*}
+\ell_c=\sum_{i=1}^N\Bigl\{Z_i\bigl[\ln\pi+X_i\ln\theta_1+(x-X_i)\ln(1-\theta_1)\bigr]\\
++(1-Z_i)\bigl[\ln(1-\pi)+X_i\ln\theta_0+(x-X_i)\ln(1-\theta_0)\bigr]\Bigr\}+\text{const}.
+\end{multline*}
+\emph{Passo E.} Dado o parâmetro corrente, $\E[Z_i\mid X_i=k]=r_k$ como definido na Seção~\ref{sec:estimacao}. Como $r$ depende de $i$ apenas por $X_i$, a esperança de $\ell_c$ é
+\begin{multline*}
+Q=\sum_kn_k\Bigl\{r_k\bigl[\ln\pi+k\ln\theta_1+(x-k)\ln(1-\theta_1)\bigr]\\
++(1-r_k)\bigl[\ln(1-\pi)+k\ln\theta_0+(x-k)\ln(1-\theta_0)\bigr]\Bigr\}.
+\end{multline*}
+\emph{Passo M.} $Q$ é separável em $\pi$, $\theta_1$ e $\theta_0$, e cada parcela é côncava. Igualando a zero as derivadas, $\partial Q/\partial\pi=\sum_kn_k[r_k/\pi-(1-r_k)/(1-\pi)]=0$ dá $\pi=\sum_kn_kr_k/N$; $\partial Q/\partial\theta_1=\sum_kn_kr_k[k/\theta_1-(x-k)/(1-\theta_1)]=0$ dá $\theta_1=\sum_kn_kr_kk/(x\sum_kn_kr_k)$; analogamente para $\theta_0$. Pela propriedade de ascensão do EM \citep{dempster1977}, $\ell$ é não decrescente ao longo das iterações. Como $\ell$ é limitada superiormente por $0$, a sequência de valores converge. Para evitar a troca de rótulos, impõe-se $\theta_0<\theta_1$ ao final.
+
+\section{Reprodutibilidade}\label{ap:codigo}
+
+Todos os resultados numéricos foram obtidos com os scripts \texttt{simulacao.py} (estudo de Monte Carlo) e \texttt{exemplo.py} (exemplo ilustrativo e figuras), escritos em Python com NumPy, SciPy e Matplotlib, distribuídos junto com este texto. As sementes aleatórias estão fixadas nos scripts; os resultados brutos estão em \texttt{resultados\_simulacao.json} e \texttt{resultados\_exemplo.json}. Nenhum dado real de pessoas foi utilizado: todos os dados deste artigo são simulados.
+
+\bibliographystyle{plainnat}
+\begin{thebibliography}{99}
+
+\bibitem[Altman e Royston(2006)]{altman2006}
+Altman, D.~G. e Royston, P. (2006). The cost of dichotomising continuous variables. \emph{BMJ}, 332(7549):1080.
+
+\bibitem[Begg e Greenes(1983)]{begg1983}
+Begg, C.~B. e Greenes, R.~A. (1983). Assessment of diagnostic tests when disease verification is subject to selection bias. \emph{Biometrics}, 39(1):207-215.
+
+\bibitem[Buderer(1996)]{buderer1996}
+Buderer, N.~M.~F. (1996). Statistical methodology: I. Incorporating the prevalence of disease into the sample size calculation for sensitivity and specificity. \emph{Academic Emergency Medicine}, 3(9):895-900.
+
+\bibitem[Dempster et~al.(1977)]{dempster1977}
+Dempster, A.~P., Laird, N.~M. e Rubin, D.~B. (1977). Maximum likelihood from incomplete data via the EM algorithm. \emph{Journal of the Royal Statistical Society, Series B}, 39(1):1-38.
+
+\bibitem[Efron e Tibshirani(1993)]{efron1993}
+Efron, B. e Tibshirani, R.~J. (1993). \emph{An Introduction to the Bootstrap}. Chapman \& Hall, Nova York.
+
+\bibitem[Fluss et~al.(2005)]{fluss2005}
+Fluss, R., Faraggi, D. e Reiser, B. (2005). Estimation of the Youden index and its associated cutoff point. \emph{Biometrical Journal}, 47(4):458-472.
+
+\bibitem[Hui e Walter(1980)]{hui1980}
+Hui, S.~L. e Walter, S.~D. (1980). Estimating the error rates of diagnostic tests. \emph{Biometrics}, 36(1):167-171.
+
+\bibitem[Karlin(1968)]{karlin1968}
+Karlin, S. (1968). \emph{Total Positivity}, vol.~I. Stanford University Press, Stanford.
+
+\bibitem[Massart(1990)]{massart1990}
+Massart, P. (1990). The tight constant in the Dvoretzky-Kiefer-Wolfowitz inequality. \emph{The Annals of Probability}, 18(3):1269-1283.
+
+\bibitem[McLachlan(1987)]{mclachlan1987}
+McLachlan, G.~J. (1987). On bootstrapping the likelihood ratio test statistic for the number of components in a normal mixture. \emph{Applied Statistics}, 36(3):318-324.
+
+\bibitem[McLachlan e Peel(2000)]{mclachlan2000}
+McLachlan, G.~J. e Peel, D. (2000). \emph{Finite Mixture Models}. Wiley, Nova York.
+
+\bibitem[Meehl(1995)]{meehl1995}
+Meehl, P.~E. (1995). Bootstraps taxometrics: solving the classification problem in psychopathology. \emph{American Psychologist}, 50(4):266-275.
+
+\bibitem[Pepe(2003)]{pepe2003}
+Pepe, M.~S. (2003). \emph{The Statistical Evaluation of Medical Tests for Classification and Prediction}. Oxford University Press, Oxford.
+
+\bibitem[Perkins e Schisterman(2006)]{perkins2006}
+Perkins, N.~J. e Schisterman, E.~F. (2006). The inconsistency of ``optimal'' cutpoints obtained using two criteria based on the receiver operating characteristic curve. \emph{American Journal of Epidemiology}, 163(7):670-675.
+
+\bibitem[Schwarz(1978)]{schwarz1978}
+Schwarz, G. (1978). Estimating the dimension of a model. \emph{The Annals of Statistics}, 6(2):461-464.
+
+\bibitem[Spitzer et~al.(2006)]{spitzer2006}
+Spitzer, R.~L., Kroenke, K., Williams, J.~B.~W. e Löwe, B. (2006). A brief measure for assessing generalized anxiety disorder: the GAD-7. \emph{Archives of Internal Medicine}, 166(10):1092-1097.
+
+\bibitem[Teicher(1963)]{teicher1963}
+Teicher, H. (1963). Identifiability of finite mixtures. \emph{The Annals of Mathematical Statistics}, 34(4):1265-1269.
+
+\bibitem[Wilson(1927)]{wilson1927}
+Wilson, E.~B. (1927). Probable inference, the law of succession, and statistical inference. \emph{Journal of the American Statistical Association}, 22(158):209-212.
+
+\bibitem[Youden(1950)]{youden1950}
+Youden, W.~J. (1950). Index for rating diagnostic tests. \emph{Cancer}, 3(1):32-35.
+
+\bibitem[Zhou et~al.(2011)]{zhou2011}
+Zhou, X.-H., Obuchowski, N.~A. e McClish, D.~K. (2011). \emph{Statistical Methods in Diagnostic Medicine}. 2.~ed. Wiley, Hoboken.
+
+\end{thebibliography}
+\end{document}
