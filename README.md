@@ -1,5 +1,7 @@
 # Onde cortar? Limiar de classificação em escalas de autorrelato de ansiedade
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24845633.svg)](https://doi.org/10.5281/zenodo.24845633)
+
 Mateus Gomes de Araujo, dezembro de 2026.
 
 Estudo teórico e de simulação sobre onde colocar o ponto de corte quando se pergunta a N pessoas, numa escala de 0 a x, o quanto elas se consideram ansiosas.
